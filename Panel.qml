@@ -288,7 +288,7 @@ Panel {
       onRead: function(line) { root.handleRunnerLine(line) }
     }
     onExited: function(exitCode) {
-      var cancelled = root.authCancelledFlag || exitCode === 126 || exitCode === 127
+      var cancelled = root.authCancelledFlag || exitCode === 126
       var finalizedStatuses = Object.assign({}, root.stepStatuses)
       var statusesChanged = false
       for (var i = 0; i < root.stepsModel.length; i++) {

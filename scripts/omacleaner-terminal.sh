@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Interactive terminal mode for OmaCleaner Omarchy plugin.
-set -euo pipefail
+set -uo pipefail
 
 declare -a steps=()
 if (( $# == 0 )); then
@@ -61,11 +61,12 @@ done
 
 if (( needs_sudo == 1 )); then
   echo "=== Verifying administrator privileges ==="
-  sudo -v
+  sudo -v || exit 1
 fi
 
 total=${#steps[@]}
 idx=0
+overall_rc=0
 
 for step in "${steps[@]}"; do
   idx=$((idx + 1))
@@ -76,7 +77,7 @@ for step in "${steps[@]}"; do
       mapfile -t orfaos < <(pacman -Qtdq 2>/dev/null || true)
       if (( ${#orfaos[@]} > 0 )); then
         printf '%s\n' "${orfaos[@]}"
-        sudo pacman -Rns --noconfirm -- "${orfaos[@]}"
+        sudo pacman -Rns --noconfirm -- "${orfaos[@]}" || overall_rc=1
       else
         echo "No orphan packages found."
       fi
@@ -84,49 +85,54 @@ for step in "${steps[@]}"; do
     pacman_cache)
       echo "=== [$idx/$total] Cleaning Pacman cache ==="
       if command -v paccache >/dev/null 2>&1; then
-        sudo paccache -rk2
-        sudo paccache -ruk0
+        sudo paccache -rk2 || overall_rc=1
+        sudo paccache -ruk0 || overall_rc=1
       else
         echo "'pacman-contrib' not installed. Using 'pacman -Sc'..."
-        sudo pacman -Sc --noconfirm
+        sudo pacman -Sc --noconfirm || overall_rc=1
       fi
       ;;
     aur_cache)
       echo "=== [$idx/$total] Cleaning AUR cache (yay / paru) & /var/cache/pacman/pkg ==="
+      aur_found=0
       if command -v yay >/dev/null 2>&1; then
-        yay -Sc --aur --noconfirm
-      elif command -v paru >/dev/null 2>&1; then
-        paru -Sc --aur --noconfirm
-      else
+        aur_found=1
+        yay -Sc --aur --noconfirm || overall_rc=1
+      fi
+      if command -v paru >/dev/null 2>&1; then
+        aur_found=1
+        paru -Sc --aur --noconfirm || overall_rc=1
+      fi
+      if (( aur_found == 0 )); then
         echo "No supported AUR helper found."
       fi
-      sudo rm -rf -- /var/cache/pacman/pkg/*
+      sudo rm -rf -- /var/cache/pacman/pkg/* || overall_rc=1
       ;;
     journal)
       echo "=== [$idx/$total] Vacuuming systemd journal ==="
-      sudo journalctl --vacuum-size=100M
-      sudo journalctl --vacuum-time=7d
+      sudo journalctl --vacuum-size=100M || overall_rc=1
+      sudo journalctl --vacuum-time=7d || overall_rc=1
       ;;
     user_cache)
       echo "=== [$idx/$total] Clearing thumbnails and Trash ==="
       cache_base=$(resolve_xdg_dir "${XDG_CACHE_HOME:-}" ".cache")
       data_base=$(resolve_xdg_dir "${XDG_DATA_HOME:-}" ".local/share")
       if [[ -n "$cache_base" ]]; then
-        clear_user_dir "$cache_base/thumbnails"
+        clear_user_dir "$cache_base/thumbnails" || overall_rc=1
       fi
       if [[ -n "$data_base" ]]; then
-        clear_user_dir "$data_base/Trash"
+        clear_user_dir "$data_base/Trash" || overall_rc=1
       fi
       echo "Thumbnails and Trash cleared."
       ;;
     dns_cache)
       echo "=== [$idx/$total] Flushing DNS cache ==="
       if systemctl is-active --quiet systemd-resolved; then
-        sudo resolvectl flush-caches
+        sudo resolvectl flush-caches || overall_rc=1
       elif systemctl is-active --quiet dnsmasq; then
-        sudo systemctl restart dnsmasq
+        sudo systemctl restart dnsmasq || overall_rc=1
       elif command -v nscd >/dev/null 2>&1 && systemctl is-active --quiet nscd; then
-        sudo nscd -i hosts
+        sudo nscd -i hosts || overall_rc=1
       else
         echo "No active local DNS cache service detected."
       fi
@@ -134,14 +140,16 @@ for step in "${steps[@]}"; do
     ram_swap)
       echo "=== [$idx/$total] Dropping RAM caches and recycling SWAP ==="
       sync
-      echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null
-      swaps=$(swapon --show=USED,NAME --bytes --noheadings --raw 2>/dev/null || true)
+      echo 3 | sudo tee /proc/sys/vm/drop_caches >/dev/null || overall_rc=1
+      swaps=$(swapon --show=USED,PRIO,NAME --bytes --noheadings --raw 2>/dev/null || true)
       if [[ -n "$swaps" ]]; then
         while IFS= read -r entry; do
           [[ -z "$entry" ]] && continue
           used_bytes="${entry%% *}"
-          dev="${entry#* }"
-          [[ -z "$dev" ]] && continue
+          rest="${entry#* }"
+          prio="${rest%% *}"
+          dev="${rest#* }"
+          [[ -z "$dev" || "$dev" == "$rest" ]] && continue
           if [[ "$used_bytes" =~ ^[0-9]+$ ]] && (( used_bytes > 0 )); then
             avail_bytes=$(mem_available_bytes)
             if (( used_bytes + 134217728 >= avail_bytes )); then
@@ -149,11 +157,10 @@ for step in "${steps[@]}"; do
               continue
             fi
           fi
-          prio=$(swapon --show=PRIO --noheadings --raw "$dev" 2>/dev/null || true)
           if [[ "$prio" =~ ^-?[0-9]+$ ]]; then
-            sudo swapoff -- "$dev" && sudo swapon -p "$prio" -- "$dev"
+            { sudo swapoff -- "$dev" && sudo swapon -p "$prio" -- "$dev"; } || overall_rc=1
           else
-            sudo swapoff -- "$dev" && sudo swapon -- "$dev"
+            { sudo swapoff -- "$dev" && sudo swapon -- "$dev"; } || overall_rc=1
           fi
         done <<< "$swaps"
         echo "SWAP recycled successfully."
@@ -176,4 +183,9 @@ for step in "${steps[@]}"; do
 done
 
 echo ""
-echo "✔ Deep system cleanup completed!"
+if (( overall_rc == 0 )); then
+  echo "✔ Deep system cleanup completed!"
+else
+  echo "⚠ Deep system cleanup finished with some errors."
+fi
+exit "$overall_rc"

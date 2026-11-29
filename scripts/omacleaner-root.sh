@@ -165,14 +165,16 @@ for step in "$@"; do
         step_ok=0
       fi
 
-      swaps=$(swapon --show=USED,NAME --bytes --noheadings --raw 2>/dev/null || true)
+      swaps=$(swapon --show=USED,PRIO,NAME --bytes --noheadings --raw 2>/dev/null || true)
       if [[ -n "$swaps" ]]; then
         emit_log "[ram_swap] Recycling active SWAP devices..."
         while IFS= read -r entry; do
           [[ -z "$entry" ]] && continue
           used_bytes="${entry%% *}"
-          dev="${entry#* }"
-          [[ -z "$dev" ]] && continue
+          rest="${entry#* }"
+          prio="${rest%% *}"
+          dev="${rest#* }"
+          [[ -z "$dev" || "$dev" == "$rest" ]] && continue
           if [[ "$used_bytes" =~ ^[0-9]+$ ]] && (( used_bytes > 0 )); then
             avail_bytes=$(mem_available_bytes)
             if (( used_bytes + 134217728 >= avail_bytes )); then
@@ -180,7 +182,6 @@ for step in "$@"; do
               continue
             fi
           fi
-          prio=$(swapon --show=PRIO --noheadings --raw "$dev" 2>/dev/null || true)
           emit_log "[ram_swap] Cycling $dev..."
           if [[ "$prio" =~ ^-?[0-9]+$ ]]; then
             if ! { swapoff -- "$dev" && swapon -p "$prio" -- "$dev"; } 2>&1 | pipe_log; then

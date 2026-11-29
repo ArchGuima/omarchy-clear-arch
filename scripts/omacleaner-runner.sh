@@ -113,7 +113,11 @@ if (( ${#root_steps[@]} > 0 )); then
   emit_log "Requesting administrator authorization..."
   root_helper_started=0
   pkexec_rc=0
-  exec {pkexec_fd}< <(pkexec /usr/bin/bash "$ROOT_HELPER" "${root_steps[@]}" 2>&1)
+  cmd=(/usr/bin/bash "$ROOT_HELPER" "${root_steps[@]}")
+  if command -v omarchy-shell >/dev/null 2>&1; then
+    omarchy-shell -q omarchy.polkit expect "${cmd[*]}" "OmaCleaner needs administrator privileges to run system cleanup" || true
+  fi
+  exec {pkexec_fd}< <(pkexec "${cmd[@]}" 2>&1)
   pkexec_pid=$!
   while IFS= read -r line <&"$pkexec_fd" || [[ -n "$line" ]]; do
     if [[ "$line" == @@STEP:*:START ]]; then
@@ -148,13 +152,18 @@ fi
 # 2. Clean user-level AUR build cache (yay/paru refuse to run as root).
 if (( run_aur_user == 1 )); then
   aur_ok=1
+  aur_found=0
   if command -v yay >/dev/null 2>&1; then
+    aur_found=1
     emit_log "[aur_cache] Cleaning yay AUR cache..."
     yay -Sc --aur --noconfirm 2>&1 | pipe_log || aur_ok=0
-  elif command -v paru >/dev/null 2>&1; then
+  fi
+  if command -v paru >/dev/null 2>&1; then
+    aur_found=1
     emit_log "[aur_cache] Cleaning paru AUR cache..."
     paru -Sc --aur --noconfirm 2>&1 | pipe_log || aur_ok=0
-  else
+  fi
+  if (( aur_found == 0 )); then
     emit_log "[aur_cache] No supported AUR helper (yay/paru) installed."
   fi
 

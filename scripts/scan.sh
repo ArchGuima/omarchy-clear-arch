@@ -29,7 +29,7 @@ aur_cache_bytes=$(dir_bytes "${XDG_CACHE_HOME:-$HOME/.cache}/yay" "${XDG_CACHE_H
 journal_bytes=$(dir_bytes /var/log/journal /run/log/journal)
 user_cache_bytes=$(dir_bytes "${XDG_CACHE_HOME:-$HOME/.cache}/thumbnails" "${XDG_DATA_HOME:-$HOME/.local/share}/Trash")
 
-pacnew_count=$(find /etc -maxdepth 4 -regextype posix-extended -regex '.+\.pac(new|save)' 2>/dev/null | wc -l | tr -d '[:space:]')
+pacnew_count=$(find /etc -regextype posix-extended -regex '.+\.pac(new|save)' 2>/dev/null | wc -l | tr -d '[:space:]')
 [[ "$pacnew_count" =~ ^[0-9]+$ ]] || pacnew_count=0
 
 printf 'orphans_count=%s\n' "$orphans_count"
