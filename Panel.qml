@@ -18,7 +18,7 @@ Panel {
   readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
   readonly property color urgentColor: bar ? bar.urgent : Commons.Color.urgent
   readonly property color accentColor: Commons.Color.accent
-  readonly property color warningColor: Commons.Color.warning
+  readonly property color warningColor: Qt.tint(urgentColor, "#88f59e0b")
   readonly property color dimColor: Qt.darker(foreground, 1.45)
   readonly property string fontFamily: bar ? bar.fontFamily : Style.font.family
 
@@ -357,9 +357,6 @@ Panel {
     owner: root
     bar: root.bar
     open: root.opened
-    // Step aside while pkexec / polkit authentication runs so the polkit
-    // dialog receives exclusive keyboard & pointer focus cleanly.
-    yielding: root.cleaning
     focusTarget: panel.loadedContent
     contentWidth: panel.fittedContentWidth(Style.space(396))
     contentHeight: panel.fittedContentHeight(panel.loadedContentHeight)
