@@ -27,7 +27,7 @@
   "step.orphans": "Orphan packages",
   "step.pacman_cache": "Pacman cache",
   "step.aur_cache": "AUR & pkg cache",
-  "step.journal": "Systemd journal",
+  "step.journal": "Systemd journal (20M / 3d)",
   "step.user_cache": "Thumbnails & Trash",
   "step.dns_cache": "DNS cache",
   "step.ram_swap": "RAM cache & SWAP",

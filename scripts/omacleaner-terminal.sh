@@ -4,7 +4,7 @@ set -uo pipefail
 
 declare -a steps=()
 if (( $# == 0 )); then
-  steps=(orphans pacman_cache aur_cache journal user_cache dns_cache ram_swap pacnew)
+  steps=(orphans pacman_cache aur_cache user_cache dns_cache ram_swap pacnew)
 else
   for arg in "$@"; do
     case "$arg" in
@@ -53,11 +53,19 @@ mem_available_bytes() {
 }
 
 needs_sudo=0
+has_journal=0
 for step in "${steps[@]}"; do
   if [[ "$step" != "user_cache" ]]; then
     needs_sudo=1
   fi
+  if [[ "$step" == "journal" ]]; then
+    has_journal=1
+  fi
 done
+
+if (( has_journal == 1 )); then
+  echo "Note: Systemd journal cleanup will rotate logs and vacuum to 20M and 3d."
+fi
 
 if (( needs_sudo == 1 )); then
   echo "=== Verifying administrator privileges ==="
@@ -109,7 +117,7 @@ for step in "${steps[@]}"; do
       sudo rm -rf -- /var/cache/pacman/pkg/* || overall_rc=1
       ;;
     journal)
-      echo "=== [$idx/$total] Vacuuming systemd journal ==="
+      echo "=== [$idx/$total] Vacuuming systemd journal (20M / 3d) ==="
       sudo journalctl --rotate || overall_rc=1
       sudo journalctl --vacuum-size=20M || overall_rc=1
       sudo journalctl --vacuum-time=3d || overall_rc=1

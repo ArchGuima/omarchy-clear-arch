@@ -4,7 +4,7 @@ var STEPS = [
   { id: "orphans",      icon: "󰏗", needsRoot: true,  defaultEnabled: true },
   { id: "pacman_cache", icon: "󱘥", needsRoot: true,  defaultEnabled: true },
   { id: "aur_cache",    icon: "󰆸", needsRoot: true,  defaultEnabled: true },
-  { id: "journal",      icon: "󰈙", needsRoot: true,  defaultEnabled: true },
+  { id: "journal",      icon: "󰈙", needsRoot: true,  defaultEnabled: false },
   { id: "user_cache",   icon: "󰩺", needsRoot: false, defaultEnabled: true },
   { id: "dns_cache",    icon: "󱞖", needsRoot: true,  defaultEnabled: true },
   { id: "ram_swap",     icon: "󰍛", needsRoot: true,  defaultEnabled: true },

@@ -11,7 +11,7 @@ A native [Omarchy](https://omarchy.org) shell bar widget and keyboard-driven pan
   1. **Orphan packages** — removes unused dependencies via `pacman -Rns`.
   2. **Pacman cache** — runs `paccache -rk2` & `paccache -ruk0` (falls back to `pacman -Sc`).
   3. **AUR & pkg cache** — cleans `yay`/`paru` AUR caches (unprivileged) and empties `/var/cache/pacman/pkg/*`.
-  4. **Systemd journal** — vacuums logs to `100M` and `7d`.
+  4. **Systemd journal** *(opt-in)* — rotates and vacuums logs to `20M` and `3d`.
   5. **Thumbnails & Trash** — clears `~/.cache/thumbnails` and `~/.local/share/Trash`.
   6. **DNS cache** — flushes `systemd-resolved`, `dnsmasq`, or `nscd` when active.
   7. **RAM cache & SWAP** — runs `sync`, drops kernel caches (`drop_caches`), and recycles active SWAP (including systemd-managed `zram`).

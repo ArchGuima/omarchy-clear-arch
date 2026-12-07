@@ -27,7 +27,7 @@
   "step.orphans": "Pacotes órfãos",
   "step.pacman_cache": "Cache do Pacman",
   "step.aur_cache": "Cache AUR e pkg",
-  "step.journal": "Registos do systemd",
+  "step.journal": "Registos do systemd (20M / 3d)",
   "step.user_cache": "Miniaturas e lixo",
   "step.dns_cache": "Cache de DNS",
   "step.ram_swap": "Cache de RAM e SWAP",
