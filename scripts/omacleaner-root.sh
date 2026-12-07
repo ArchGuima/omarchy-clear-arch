@@ -114,8 +114,8 @@ for step in "$@"; do
 
     journal)
       emit_step journal START
-      emit_log "[journal] Vacuuming systemd journal (100M / 7d)..."
-      if { journalctl --vacuum-size=100M && journalctl --vacuum-time=7d; } 2>&1 | pipe_log; then
+      emit_log "[journal] Rotating and vacuuming systemd journal (20M / 3d)..."
+      if { journalctl --rotate && journalctl --vacuum-size=20M && journalctl --vacuum-time=3d; } 2>&1 | pipe_log; then
         emit_step journal DONE
       else
         emit_step journal ERROR "journalctl vacuum failed"

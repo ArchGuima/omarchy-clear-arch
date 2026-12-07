@@ -110,8 +110,9 @@ for step in "${steps[@]}"; do
       ;;
     journal)
       echo "=== [$idx/$total] Vacuuming systemd journal ==="
-      sudo journalctl --vacuum-size=100M || overall_rc=1
-      sudo journalctl --vacuum-time=7d || overall_rc=1
+      sudo journalctl --rotate || overall_rc=1
+      sudo journalctl --vacuum-size=20M || overall_rc=1
+      sudo journalctl --vacuum-time=3d || overall_rc=1
       ;;
     user_cache)
       echo "=== [$idx/$total] Clearing thumbnails and Trash ==="
